@@ -80,9 +80,8 @@ def main():
 
     ref_note = ""
     if refs:
-        ref_note = (f"\n\nAttached are {len(refs)} STYLE REFERENCE image(s). Match their art style, rendering "
-                    "technique, texture, lighting quality and colour mood — but create a NEW, original "
-                    "composition for the brief. Do not copy them.")
+        ref_note = (f"\n\nAttached are {len(refs)} STYLE REFERENCE image(s). Use them for the surface or lighting "
+                    "qualities named in the brief. The brief determines the subject, composition and palette.")
     prompt = (
         "Use your built-in image generation tool to create exactly ONE image. Do not write code to draw it, "
         "and do not ask questions.\n\n"

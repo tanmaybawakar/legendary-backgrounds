@@ -17,6 +17,17 @@ def load(name, path):
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_scan_finds_project_specific_art_and_native_theme(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "Theme.swift").touch()
+            (root / "onboarding-illustration.png").touch()
+            result = subprocess.check_output([sys.executable, str(ROOT / "legendary-backgrounds/scripts/scan_project.py"), temp])
+            scan = json.loads(result)
+            self.assertEqual(scan["native_theme_files"], ["Theme.swift"])
+            self.assertEqual(scan["product_assets"], ["onboarding-illustration.png"])
+
     def test_install_keeps_references_and_existing_user_files(self):
         setup = load("lbg_setup", ROOT / "setup.py")
         with tempfile.TemporaryDirectory() as temp:

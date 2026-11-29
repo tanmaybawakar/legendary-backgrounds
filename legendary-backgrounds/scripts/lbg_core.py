@@ -222,3 +222,31 @@ def gaussian_blur(img: np.ndarray, radius: float) -> np.ndarray:
 def tonemap(x: np.ndarray, exposure: float = 1.0) -> np.ndarray:
     """Soft filmic shoulder so glows bloom to white without clipping harshly."""
     return 1 - np.exp(-np.clip(x, 0, None) * exposure)
+
+
+def _contrast(l1, l2):
+    hi, lo = max(l1, l2), min(l1, l2)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _rel_lum(img):
+    c = np.where(img <= 0.04045, img / 12.92, ((img + 0.055) / 1.055) ** 2.4)
+    return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
+
+
+def text_contrast(img: np.ndarray, zone):
+    H, W = img.shape[:2]
+    x0, y0, x1, y1 = zone
+    z = img[int(y0 * H):max(int(y0 * H) + 1, int(y1 * H)), int(x0 * W):max(int(x0 * W) + 1, int(x1 * W))]
+    L = _rel_lum(z)
+    white = _contrast(1.0, float(L.max()))
+    dark_lum = (10 / 255) / 12.92  # luminance of the actual #0a0a0a foreground
+    dark_ratios = (np.maximum(L, dark_lum) + 0.05) / (np.minimum(L, dark_lum) + 0.05)
+    black = float(dark_ratios.min())
+    text = "#ffffff" if white >= black else "#0a0a0a"
+    return {
+        "text_color": text,
+        "text_contrast_worst_case": round(max(white, black), 2),
+        "needs_scrim": max(white, black) < 4.5,
+        "zone_mean_luminance": round(float(L.mean()), 3),
+    }

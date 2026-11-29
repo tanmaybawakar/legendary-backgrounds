@@ -38,7 +38,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from finish import apply_finish  # noqa: E402
 from generators import GENERATORS  # noqa: E402
-from lbg_core import from_pil, luminance, rgb_to_hex, to_pil  # noqa: E402
+from lbg_core import from_pil, rgb_to_hex, text_contrast, to_pil  # noqa: E402
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -81,51 +81,29 @@ def render(recipe: dict, w: int, h: int, portrait: bool = False) -> np.ndarray:
     return apply_finish(img, r.get("finish", []))
 
 
-def _contrast(l1, l2):
-    hi, lo = max(l1, l2), min(l1, l2)
-    return (hi + 0.05) / (lo + 0.05)
-
-
-def _rel_lum(img):
-    c = np.where(img <= 0.04045, img / 12.92, ((img + 0.055) / 1.055) ** 2.4)
-    return c[..., 0] * 0.2126 + c[..., 1] * 0.7152 + c[..., 2] * 0.0722
-
-
 def analyse(img: np.ndarray, zone):
-    H, W = img.shape[:2]
-    x0, y0, x1, y1 = zone
-    z = img[int(y0 * H):max(int(y0 * H) + 1, int(y1 * H)), int(x0 * W):max(int(x0 * W) + 1, int(x1 * W))]
-    L = _rel_lum(z)
-    worst_light, worst_dark = float(np.percentile(L, 95)), float(np.percentile(L, 5))
-    white, black = _contrast(1.0, worst_light), _contrast(0.0, worst_dark)
-    text = "#ffffff" if white >= black else "#0a0a0a"
     small = to_pil(img).resize((64, 40), Image.BOX).quantize(5, method=Image.Quantize.MEDIANCUT)
     pal = small.getpalette()[:15]
     counts = sorted(small.getcolors(), reverse=True)
     dominant = [rgb_to_hex(np.array(pal[i * 3:i * 3 + 3]) / 255) for _, i in counts]
     return {
-        "text_color": text,
-        "text_contrast_worst_case": round(max(white, black), 2),
-        "needs_scrim": max(white, black) < 4.5,
-        "zone_mean_luminance": round(float(L.mean()), 3),
+        **text_contrast(img, zone),
         "dominant_colors": dominant,
         "average_color": rgb_to_hex(img.reshape(-1, 3).mean(0)),
     }
 
 
 def save_variants(im: Image.Image, base: str, widths, out_dir: str, formats=("avif", "webp")):
-    files = {}
-    for fmt in formats:
-        entries = []
-        for wd in widths:
-            if wd > im.width:
-                continue
-            v = im if wd == im.width else im.resize((wd, round(im.height * wd / im.width)), Image.LANCZOS)
+    files = {fmt: [] for fmt in formats}
+    for wd in widths:
+        if wd > im.width:
+            continue
+        v = im if wd == im.width else im.resize((wd, round(im.height * wd / im.width)), Image.LANCZOS)
+        for fmt in formats:
             fn = f"{base}-{wd}.{fmt}"
             kw = {"quality": 62} if fmt == "avif" else {"quality": 82, "method": 6}
             v.save(os.path.join(out_dir, fn), **kw)
-            entries.append((fn, wd))
-        files[fmt] = entries
+            files[fmt].append((fn, wd))
     return files
 
 
@@ -152,6 +130,7 @@ def export(recipe, out_dir, desktop, mobile, masters_dir=None):
     zone = recipe.get("text_zone", [0.15, 0.28, 0.85, 0.65])
     mzone = recipe.get("mobile_text_zone", [0.06, 0.22, 0.94, 0.52])
     rel = lambda fs: ", ".join(f"{fn} {w}w" for fn, w in fs)  # noqa: E731
+    desktop_analysis = analyse(from_pil(d), zone)
     manifest = {
         "name": name,
         "recipe": recipe,
@@ -159,8 +138,8 @@ def export(recipe, out_dir, desktop, mobile, masters_dir=None):
         "mobile": {"size": list(m.size), "srcset": {k: rel(v) for k, v in mf.items()}, "files": mf},
         "poster": f"{name}-poster.jpg",
         "blur_data_url": "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode(),
-        "analysis": {"desktop": analyse(from_pil(d), zone), "mobile": analyse(from_pil(m), mzone)},
-        "page_bg": recipe.get("page_bg") or analyse(from_pil(d), [0, 0.9, 1, 1])["average_color"],
+        "analysis": {"desktop": desktop_analysis, "mobile": analyse(from_pil(m), mzone)},
+        "page_bg": recipe.get("page_bg") or desktop_analysis["average_color"],
         "render_seconds": round(time.time() - t0, 1),
     }
     manifest["public_dir"] = os.path.abspath(out_dir)

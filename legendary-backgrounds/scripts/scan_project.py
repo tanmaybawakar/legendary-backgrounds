@@ -49,7 +49,7 @@ def main():
     root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
     out = {"root": root, "framework": None, "hero_candidates": [], "public_dir": None, "styling": [],
            "brand_vars": {}, "colors_ranked": [], "fonts": [], "theme_hint": None, "name": None,
-           "description": None, "headlines": [], "logos": [], "existing_backgrounds": [], "readme_excerpt": None}
+           "description": None, "headlines": [], "product_assets": [], "native_theme_files": [], "logos": [], "existing_backgrounds": [], "readme_excerpt": None}
     pkg = {}
     if os.path.exists(os.path.join(root, "package.json")):
         try:
@@ -86,8 +86,12 @@ def main():
         rel = os.path.relpath(p, root)
         ext = os.path.splitext(p)[1].lower()
         low = rel.lower()
+        if ext in (".swift", ".kt") and re.search(r"(theme|brand|palette|designsystem|colors?)", os.path.basename(low)):
+            out["native_theme_files"].append(rel)
         if ext in (".png", ".jpg", ".jpeg", ".webp", ".avif", ".svg"):
             b = os.path.basename(low)
+            if re.search(r"screenshot|product[-_]|demo[-_]|storyboard|illustration|onboarding", low):
+                out["product_assets"].append(rel)
             if "logo" in b or "brand" in b or "icon" in b and ext == ".svg" or b.startswith("favicon"):
                 out["logos"].append(rel)
             if any(k in b for k in ("hero", "background", "bg-", "-bg", "backdrop", "banner")):
@@ -151,6 +155,8 @@ def main():
     out["theme_hint"] = "dark" if dark_votes > 1 else "light" if dark_votes < -1 else "unknown"
     out["hero_candidates"] = [r for _, r in sorted(out["hero_candidates"], reverse=True)[:6]]
     out["headlines"] = list(dict.fromkeys(out["headlines"]))[:6]
+    out["native_theme_files"] = sorted(out["native_theme_files"])[:6]
+    out["product_assets"] = sorted(out["product_assets"])[:10]
     out["logos"] = out["logos"][:10]
     out["existing_backgrounds"] = out["existing_backgrounds"][:10]
     print(json.dumps(out, indent=2))

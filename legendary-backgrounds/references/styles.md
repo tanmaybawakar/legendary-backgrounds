@@ -3,7 +3,7 @@
 Distilled from the 86-image *Premium AI Backgrounds* library. Every style lists: what it looks like, which
 projects it fits, the engine (**code** = `render.py` family, **ai** = Codex gpt-image-2 → `family: image`),
 a starting point, and the finishing stack. Reference thumbnails live in `assets/refs/<name>.jpg`;
-attach 1–3 of them to every AI generation, and look at them yourself before you choose.
+use a thumbnail when it clarifies the intended surface or light.
 
 ## What makes the library "premium" (apply to every option)
 
@@ -20,7 +20,7 @@ attach 1–3 of them to every AI generation, and look at them yourself before yo
 7. **Wide frame, edge-to-edge, and it must melt into the page.** The bottom edge usually fades to the page
    background (`fade_edges`) so the hero flows into the next section.
 
-## Choosing: project → style
+## Surface choices after the subject is defined
 
 | Project signal | First picks |
 |---|---|
@@ -34,8 +34,7 @@ attach 1–3 of them to every AI generation, and look at them yourself before yo
 | Space, hardware, deep tech | glow-arc ("planet horizon"), mars-like brand scene, mono mountain |
 | Calm, premium, luxury | duotone dunes, cutout minimal scenes, mono mountain, sepia |
 
-Always offer **range** in the 3–4 options: e.g. two code styles in different families plus one AI scene, or
-one dark and one light option when the theme is unknown. Never four variations of the same thing.
+When comparing concepts, use the project brief to choose their subjects. Use this table to find rendering techniques for those subjects.
 
 ---
 
